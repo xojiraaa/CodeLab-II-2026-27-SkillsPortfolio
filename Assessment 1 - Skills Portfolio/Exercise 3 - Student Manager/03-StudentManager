@@ -865,3 +865,48 @@ class StudentDashboardApp:
             variant="secondary",
             padyVal=5,
         ).grid(row=0, column=2, padx=(0, 8))
+
+        self.createActionButton(
+            controlsBlock,
+            "Reload File",
+            self.reloadFromDisk,
+            variant="primary",
+            padyVal=5,
+        ).grid(row=0, column=3)
+
+        self.clearContainer(self.contentArea)
+
+    def buildKpiStrip(self, parentGrid):
+        palette = self.getTheme()
+        kpiRow = tk.Frame(parentGrid, bg=palette["appBg"])
+        kpiRow.grid(row=0, column=0, sticky="ew", pady=(0, 14))
+        for colIdx in range(4):
+            kpiRow.grid_columnconfigure(colIdx, weight=1, uniform="kpi")
+
+        studentCount = len(self.studentList)
+        avgPct = self.getClassAveragePercentage()
+        passRate = self.getPassRate()
+        topScoreStr = (
+            str(self.getOverallTotal(max(self.studentList, key=self.getOverallTotal))) + "/160"
+            if self.studentList
+            else "N/A"
+        )
+
+        kpiCards = [
+            ("TOTAL STUDENTS", str(studentCount)),
+            ("CLASS AVERAGE", f"{avgPct:.1f}%"),
+            ("PASS RATE (40%+)", f"{passRate:.1f}%"),
+            ("HIGHEST SCORE", topScoreStr),
+        ]
+
+        for idx, (cardLabel, cardValue) in enumerate(kpiCards):
+            cardBox = tk.Frame(
+                kpiRow,
+                bg=palette["cardBg"],
+                highlightbackground=palette["borderColor"],
+                highlightthickness=1,
+                padx=12,
+                pady=10,
+            )
+            cardBox.grid(row=0, column=idx, sticky="ew", padx=(0 if idx == 0 else 6, 6 if idx < 3 else 0))
+            cardBox.grid_columnconfigure(0, weight=1)
