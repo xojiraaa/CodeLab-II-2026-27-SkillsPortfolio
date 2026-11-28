@@ -995,3 +995,9 @@ class StudentDashboardApp:
         ).grid(row=0, column=0, sticky="w")
 
         return bodyContainer
+
+    def renderTextOutputCard(self, activeKey, pageTitle, cardTitle, badgeText, reportBody, exportFileName="report.txt"):
+        palette = self.getTheme()
+        self.renderDashboardChrome(activeKey, pageTitle, "studentMarks.txt • Out of 160 Marks")
+        self.buildKpiStrip(self.contentArea)
+        bodyContainer = self.buildMainCard(cardTitle, badgeText, exportText=reportBody, exportFileName=exportFileName)
