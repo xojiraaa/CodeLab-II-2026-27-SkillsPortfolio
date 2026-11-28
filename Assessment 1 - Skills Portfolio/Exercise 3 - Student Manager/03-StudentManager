@@ -1001,3 +1001,470 @@ class StudentDashboardApp:
         self.renderDashboardChrome(activeKey, pageTitle, "studentMarks.txt • Out of 160 Marks")
         self.buildKpiStrip(self.contentArea)
         bodyContainer = self.buildMainCard(cardTitle, badgeText, exportText=reportBody, exportFileName=exportFileName)
+
+        textHolder = tk.Frame(
+            bodyContainer,
+            bg=palette["inputBg"],
+            highlightbackground=palette["borderColor"],
+            highlightthickness=1,
+        )
+        textHolder.grid(row=0, column=0, sticky="nsew")
+        textHolder.grid_columnconfigure(0, weight=1)
+        textHolder.grid_rowconfigure(0, weight=1)
+
+        reportTextWidget = tk.Text(
+            textHolder,
+            font=("Consolas", 10),
+            bg=palette["inputBg"],
+            fg=palette["primaryText"],
+            wrap="word",
+            relief=tk.FLAT,
+            bd=0,
+            padx=12,
+            pady=10,
+        )
+        reportTextWidget.grid(row=0, column=0, sticky="nsew")
+        reportTextWidget.insert("1.0", reportBody)
+        reportTextWidget.config(state="disabled")
+
+        scrollY = tk.Scrollbar(textHolder, orient="vertical", command=reportTextWidget.yview)
+        scrollY.grid(row=0, column=1, sticky="ns")
+        reportTextWidget.config(yscrollcommand=scrollY.set)
+
+    def showOverviewDashboard(self):
+        palette = self.getTheme()
+        self.renderDashboardChrome("overview", "Academic Performance Overview", "Welcome to the Student Manager Dashboard.")
+        self.buildKpiStrip(self.contentArea)
+        bodyContainer = self.buildMainCard(
+            "Quick Launch & Records Preview",
+            "OPTIONS 1–8",
+            exportText=self.buildReportContent(self.studentList, includeSummary=True),
+            exportFileName="overview_report.txt",
+        )
+
+        splitArea = tk.Frame(bodyContainer, bg=palette["cardBg"])
+        splitArea.grid(row=0, column=0, sticky="nsew")
+        splitArea.grid_columnconfigure(0, weight=0)
+        splitArea.grid_columnconfigure(1, weight=1)
+        splitArea.grid_rowconfigure(0, weight=1)
+
+        quickActionsBox = tk.Frame(splitArea, bg=palette["kpiBg"], padx=12, pady=12)
+        quickActionsBox.grid(row=0, column=0, sticky="ns", padx=(0, 14))
+        quickActionsBox.grid_columnconfigure(0, weight=1)
+
+        tk.Label(
+            quickActionsBox,
+            text="Quick Actions",
+            font=("Georgia", 10, "bold"),
+            bg=palette["kpiBg"],
+            fg=palette["headingText"],
+        ).grid(row=0, column=0, sticky="w", pady=(0, 8))
+
+        locked = self.isLockedOut()
+        quickButtons = [
+            ("View All Records", self.viewAllRecords, "primary", False),
+            ("Find Student", self.showLookupView, "secondary", False),
+            ("Add Student", lambda: self.runOrAuthAdminAction("Add Student", self.showAddView), "success", True),
+            ("Update Student", lambda: self.runOrAuthAdminAction("Update Student", self.showUpdateSelectView), "secondary", True),
+            ("Sort Records", self.showSortView, "secondary", False),
+            ("Delete Student", lambda: self.runOrAuthAdminAction("Delete Student", self.showDeleteView), "danger", True),
+        ]
+        for idx, (qLabel, qCmd, qVariant, needsAdmin) in enumerate(quickButtons, start=1):
+            btnState = "disabled" if (locked and needsAdmin) else "normal"
+            self.createActionButton(
+                quickActionsBox, qLabel, qCmd, variant=qVariant, padyVal=6, state=btnState
+            ).grid(row=idx, column=0, sticky="ew", pady=3)
+
+        previewHolder = tk.Frame(
+            splitArea,
+            bg=palette["inputBg"],
+            highlightbackground=palette["borderColor"],
+            highlightthickness=1,
+        )
+        previewHolder.grid(row=0, column=1, sticky="nsew")
+        previewHolder.grid_columnconfigure(0, weight=1)
+        previewHolder.grid_rowconfigure(0, weight=1)
+
+        previewBox = tk.Text(
+            previewHolder,
+            font=("Consolas", 9),
+            bg=palette["inputBg"],
+            fg=palette["primaryText"],
+            wrap="word",
+            relief=tk.FLAT,
+            bd=0,
+            padx=12,
+            pady=10,
+        )
+        previewBox.grid(row=0, column=0, sticky="nsew")
+        previewBox.insert("1.0", self.buildReportContent(self.studentList, includeSummary=True))
+        previewBox.config(state="disabled")
+
+        scrollBar = tk.Scrollbar(previewHolder, orient="vertical", command=previewBox.yview)
+        scrollBar.grid(row=0, column=1, sticky="ns")
+        previewBox.config(yscrollcommand=scrollBar.set)
+
+    def viewAllRecords(self):
+        palette = self.getTheme()
+        self.renderDashboardChrome("all", "All Student Records")
+        self.buildKpiStrip(self.contentArea)
+
+        initialFiltered = self.filterStudentRecords(self.filterQueryText, self.filterGradeChoice)
+        initialReport = self.buildReportContent(initialFiltered, includeSummary=True)
+        bodyContainer = self.buildMainCard(
+            "Complete Class Roster & Summary",
+            "MENU 1",
+            exportText=initialReport,
+            exportFileName="all_students_report.txt",
+        )
+        bodyContainer.grid_rowconfigure(0, weight=0)
+        bodyContainer.grid_rowconfigure(1, weight=0)
+        bodyContainer.grid_rowconfigure(2, weight=1)
+
+        filterBar = tk.Frame(bodyContainer, bg=palette["kpiBg"], padx=10, pady=8)
+        filterBar.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        filterBar.grid_columnconfigure(1, weight=1)
+
+        tk.Label(
+            filterBar,
+            text="Live Search:",
+            font=("Georgia", 9, "bold"),
+            bg=palette["kpiBg"],
+            fg=palette["headingText"],
+        ).grid(row=0, column=0, padx=(0, 6))
+
+        searchVar = tk.StringVar(value=self.filterQueryText)
+        searchEntry = tk.Entry(
+            filterBar,
+            textvariable=searchVar,
+            font=("Georgia", 10),
+            bg=palette["inputBg"],
+            fg=palette["primaryText"],
+            insertbackground=palette["primaryText"],
+            highlightbackground=palette["borderColor"],
+            highlightthickness=1,
+            relief=tk.FLAT,
+        )
+        searchEntry.grid(row=0, column=1, sticky="ew", ipady=3, padx=(0, 10))
+
+        tk.Label(
+            filterBar,
+            text="Grade:",
+            font=("Georgia", 9, "bold"),
+            bg=palette["kpiBg"],
+            fg=palette["headingText"],
+        ).grid(row=0, column=2, padx=(0, 6))
+
+        gradeVar = tk.StringVar(value=self.filterGradeChoice)
+        gradeMenu = tk.OptionMenu(filterBar, gradeVar, "All", "A", "B", "C", "D", "F")
+        gradeMenu.config(
+            font=("Georgia", 9, "bold"),
+            bg=palette["secondaryBtnBg"],
+            fg=palette["secondaryBtnFg"],
+            activebackground=palette["secondaryBtnActive"],
+            activeforeground=palette["secondaryBtnFg"],
+            relief=tk.FLAT,
+            bd=0,
+        )
+        gradeMenu.grid(row=0, column=3, padx=(0, 8))
+
+        gradeStripVar = tk.StringVar(value="")
+        tk.Label(
+            bodyContainer,
+            textvariable=gradeStripVar,
+            font=("Georgia", 9, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["subHeadingText"],
+            anchor="w",
+        ).grid(row=1, column=0, sticky="ew", pady=(0, 6))
+
+        textHolder = tk.Frame(
+            bodyContainer,
+            bg=palette["inputBg"],
+            highlightbackground=palette["borderColor"],
+            highlightthickness=1,
+        )
+        textHolder.grid(row=2, column=0, sticky="nsew")
+        textHolder.grid_columnconfigure(0, weight=1)
+        textHolder.grid_rowconfigure(0, weight=1)
+
+        reportTextWidget = tk.Text(
+            textHolder,
+            font=("Consolas", 10),
+            bg=palette["inputBg"],
+            fg=palette["primaryText"],
+            wrap="word",
+            relief=tk.FLAT,
+            bd=0,
+            padx=12,
+            pady=10,
+        )
+        reportTextWidget.grid(row=0, column=0, sticky="nsew")
+
+        scrollY = tk.Scrollbar(textHolder, orient="vertical", command=reportTextWidget.yview)
+        scrollY.grid(row=0, column=1, sticky="ns")
+        reportTextWidget.config(yscrollcommand=scrollY.set)
+
+        latestReportRef = [initialReport]
+
+        def applyLiveFilter(*_args):
+            self.filterQueryText = searchVar.get()
+            self.filterGradeChoice = gradeVar.get()
+            matchedList = self.filterStudentRecords(self.filterQueryText, self.filterGradeChoice)
+            gradeCounts = self.getGradeBreakdown(matchedList)
+            gradeStripVar.set(
+                "Showing " + str(len(matchedList)) + " of " + str(len(self.studentList))
+                + "  •  Grades — A: " + str(gradeCounts["A"])
+                + " | B: " + str(gradeCounts["B"])
+                + " | C: " + str(gradeCounts["C"])
+                + " | D: " + str(gradeCounts["D"])
+                + " | F: " + str(gradeCounts["F"])
+            )
+            rendered = self.buildReportContent(matchedList, includeSummary=True)
+            latestReportRef[0] = rendered
+            reportTextWidget.config(state="normal")
+            reportTextWidget.delete("1.0", tk.END)
+            reportTextWidget.insert("1.0", rendered)
+            reportTextWidget.config(state="disabled")
+
+        def clearFilters():
+            searchVar.set("")
+            gradeVar.set("All")
+            applyLiveFilter()
+
+        self.createActionButton(
+            filterBar, "Clear", clearFilters, variant="secondary", padyVal=3
+        ).grid(row=0, column=4)
+
+        searchVar.trace_add("write", applyLiveFilter)
+        gradeVar.trace_add("write", applyLiveFilter)
+        applyLiveFilter()
+
+    def showLookupView(self):
+        palette = self.getTheme()
+        self.renderDashboardChrome("lookup", "View Individual Student Record")
+        self.buildKpiStrip(self.contentArea)
+        bodyContainer = self.buildMainCard("Student Lookup", "MENU 2")
+
+        cardInner = tk.Frame(bodyContainer, bg=palette["cardBg"], padx=12, pady=24)
+        cardInner.grid(row=0, column=0, sticky="n")
+        cardInner.grid_columnconfigure(0, weight=1)
+
+        tk.Label(
+            cardInner,
+            text="Student Name or Code (1000–9999)",
+            font=("Georgia", 10, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["headingText"],
+        ).grid(row=0, column=0, sticky="w", pady=(0, 6))
+
+        queryVar = tk.StringVar()
+        queryEntry = tk.Entry(
+            cardInner,
+            textvariable=queryVar,
+            font=("Georgia", 12),
+            width=34,
+            bg=palette["inputBg"],
+            fg=palette["primaryText"],
+            insertbackground=palette["primaryText"],
+            highlightbackground=palette["borderColor"],
+            highlightthickness=1,
+            relief=tk.FLAT,
+        )
+        queryEntry.grid(row=1, column=0, ipady=6, pady=(0, 8))
+        queryEntry.focus()
+
+        errorVar = tk.StringVar(value="")
+        tk.Label(
+            cardInner,
+            textvariable=errorVar,
+            font=("Georgia", 9, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["errorText"],
+        ).grid(row=2, column=0, sticky="w", pady=(0, 8))
+
+        def runLookup():
+            matchedStudent = self.findStudent(queryVar.get())
+            if matchedStudent is None:
+                errorVar.set("No matching student found.")
+                return
+            self.renderTextOutputCard(
+                "lookup",
+                "Individual Student Record",
+                "Matched Record: " + matchedStudent["name"],
+                "MENU 2 RESULT",
+                self.formatStudentRecord(matchedStudent),
+                exportFileName=str(matchedStudent["code"]) + "_record.txt",
+            )
+
+        queryEntry.bind("<Return>", lambda _event: runLookup())
+        self.createActionButton(cardInner, "Search Record", runLookup, variant="primary", padyVal=8).grid(
+            row=3, column=0, sticky="ew"
+        )
+
+    def showHighestStudent(self):
+        if not self.studentList:
+            bodyText = "No student records available.\n"
+        else:
+            topStudent = max(self.studentList, key=self.getOverallTotal)
+            bodyText = self.formatStudentRecord(topStudent)
+        self.renderTextOutputCard(
+            "highest",
+            "Highest Total Score",
+            "Top Performing Student",
+            "MENU 3",
+            bodyText,
+            exportFileName="highest_score.txt",
+        )
+
+    def showLowestStudent(self):
+        if not self.studentList:
+            bodyText = "No student records available.\n"
+        else:
+            lowStudent = min(self.studentList, key=self.getOverallTotal)
+            bodyText = self.formatStudentRecord(lowStudent)
+        self.renderTextOutputCard(
+            "lowest",
+            "Lowest Total Score",
+            "Lowest Total Score Record",
+            "MENU 4",
+            bodyText,
+            exportFileName="lowest_score.txt",
+        )
+
+    def showSortView(self):
+        palette = self.getTheme()
+        self.renderDashboardChrome("sort", "Sort Student Records")
+        self.buildKpiStrip(self.contentArea)
+        bodyContainer = self.buildMainCard("Sorting Options", "MENU 5")
+
+        sortPanel = tk.Frame(bodyContainer, bg=palette["kpiBg"], padx=24, pady=20)
+        sortPanel.grid(row=0, column=0, sticky="n")
+
+        radioOpts = {
+            "bg": palette["kpiBg"],
+            "fg": palette["primaryText"],
+            "selectcolor": palette["cardBg"],
+            "activebackground": palette["kpiBg"],
+            "activeforeground": palette["headingText"],
+            "font": ("Georgia", 10),
+        }
+
+        tk.Label(
+            sortPanel,
+            text="Sort Criteria",
+            font=("Georgia", 10, "bold"),
+            bg=palette["kpiBg"],
+            fg=palette["headingText"],
+        ).grid(row=0, column=0, sticky="w", pady=(0, 4))
+
+        fieldVar = tk.StringVar(value="overall")
+        tk.Radiobutton(sortPanel, text="Overall Score (out of 160)", variable=fieldVar, value="overall", **radioOpts).grid(
+            row=1, column=0, sticky="w"
+        )
+        tk.Radiobutton(sortPanel, text="Student Name (A–Z)", variable=fieldVar, value="name", **radioOpts).grid(
+            row=2, column=0, sticky="w"
+        )
+        tk.Radiobutton(sortPanel, text="Student Number", variable=fieldVar, value="code", **radioOpts).grid(
+            row=3, column=0, sticky="w"
+        )
+
+        tk.Label(
+            sortPanel,
+            text="Sort Order",
+            font=("Georgia", 10, "bold"),
+            bg=palette["kpiBg"],
+            fg=palette["headingText"],
+        ).grid(row=4, column=0, sticky="w", pady=(12, 4))
+
+        orderVar = tk.StringVar(value="desc")
+        tk.Radiobutton(sortPanel, text="Descending", variable=orderVar, value="desc", **radioOpts).grid(
+            row=5, column=0, sticky="w"
+        )
+        tk.Radiobutton(sortPanel, text="Ascending", variable=orderVar, value="asc", **radioOpts).grid(
+            row=6, column=0, sticky="w"
+        )
+
+        def applySort():
+            isDesc = orderVar.get() == "desc"
+            chosenField = fieldVar.get()
+            if chosenField == "name":
+                self.studentList.sort(key=lambda s: s["name"].lower(), reverse=isDesc)
+            elif chosenField == "code":
+                self.studentList.sort(key=lambda s: s["code"], reverse=isDesc)
+            else:
+                self.studentList.sort(key=self.getOverallTotal, reverse=isDesc)
+
+            self.renderTextOutputCard(
+                "sort",
+                "Sorted Student Records",
+                "Sorted Records (" + ("Descending" if isDesc else "Ascending") + ")",
+                "MENU 5 RESULT",
+                self.buildReportContent(self.studentList, includeSummary=True),
+                exportFileName="sorted_records.txt",
+            )
+
+        self.createActionButton(sortPanel, "Apply Sort", applySort, variant="primary", padyVal=8).grid(
+            row=7, column=0, sticky="ew", pady=(16, 0)
+        )
+
+    def showAddView(self):
+        palette = self.getTheme()
+        self.renderDashboardChrome("add", "Add a Student Record")
+        self.buildKpiStrip(self.contentArea)
+        bodyContainer = self.buildMainCard("New Student Form", "MENU 6")
+
+        formGrid = tk.Frame(bodyContainer, bg=palette["cardBg"], padx=16, pady=8)
+        formGrid.grid(row=0, column=0, sticky="n")
+        formGrid.grid_columnconfigure(1, weight=1)
+
+        codeVar = tk.StringVar()
+        nameVar = tk.StringVar()
+        cw1Var = tk.StringVar()
+        cw2Var = tk.StringVar()
+        cw3Var = tk.StringVar()
+        examVar = tk.StringVar()
+
+        fieldsList = [
+            ("Student Code (1000–9999)", codeVar),
+            ("Student Name", nameVar),
+            ("Coursework 1 (0–20)", cw1Var),
+            ("Coursework 2 (0–20)", cw2Var),
+            ("Coursework 3 (0–20)", cw3Var),
+            ("Exam Mark (0–100)", examVar),
+        ]
+
+        for idx, (lblText, fVar) in enumerate(fieldsList):
+            tk.Label(
+                formGrid,
+                text=lblText,
+                font=("Georgia", 10, "bold"),
+                bg=palette["cardBg"],
+                fg=palette["headingText"],
+            ).grid(row=idx, column=0, sticky="w", padx=(0, 14), pady=5)
+
+            entryBox = tk.Entry(
+                formGrid,
+                textvariable=fVar,
+                font=("Georgia", 10),
+                width=26,
+                bg=palette["inputBg"],
+                fg=palette["primaryText"],
+                insertbackground=palette["primaryText"],
+                highlightbackground=palette["borderColor"],
+                highlightthickness=1,
+                relief=tk.FLAT,
+            )
+            entryBox.grid(row=idx, column=1, ipady=4, pady=5)
+            if idx == 0:
+                entryBox.focus()
+
+        errorVar = tk.StringVar(value="")
+        tk.Label(
+            formGrid,
+            textvariable=errorVar,
+            font=("Georgia", 9, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["errorText"],
+            wraplength=420,
+        ).grid(row=6, column=0, columnspan=2, pady=(6, 4))
