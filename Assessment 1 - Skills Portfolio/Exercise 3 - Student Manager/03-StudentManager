@@ -910,3 +910,88 @@ class StudentDashboardApp:
             )
             cardBox.grid(row=0, column=idx, sticky="ew", padx=(0 if idx == 0 else 6, 6 if idx < 3 else 0))
             cardBox.grid_columnconfigure(0, weight=1)
+
+            tk.Label(
+                cardBox,
+                text=cardLabel,
+                font=("Georgia", 8, "bold"),
+                bg=palette["cardBg"],
+                fg=palette["mutedText"],
+                anchor="w",
+            ).grid(row=0, column=0, sticky="w")
+            tk.Label(
+                cardBox,
+                text=cardValue,
+                font=("Georgia", 14, "bold"),
+                bg=palette["cardBg"],
+                fg=palette["headingText"],
+                anchor="w",
+            ).grid(row=1, column=0, sticky="w", pady=(2, 0))
+
+    def buildMainCard(self, cardTitle, cardBadge, exportText=None, exportFileName="student_report.txt"):
+        palette = self.getTheme()
+        panelCard = tk.Frame(
+            self.contentArea,
+            bg=palette["cardBg"],
+            highlightbackground=palette["borderColor"],
+            highlightthickness=1,
+            padx=18,
+            pady=16,
+        )
+        panelCard.grid(row=1, column=0, sticky="nsew")
+        panelCard.grid_columnconfigure(0, weight=1)
+        panelCard.grid_rowconfigure(1, weight=1)
+
+        headerLine = tk.Frame(panelCard, bg=palette["cardBg"])
+        headerLine.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+        headerLine.grid_columnconfigure(0, weight=1)
+
+        tk.Label(
+            headerLine,
+            text=cardTitle,
+            font=("Georgia", 12, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["primaryText"],
+        ).grid(row=0, column=0, sticky="w")
+
+        rightHeader = tk.Frame(headerLine, bg=palette["cardBg"])
+        rightHeader.grid(row=0, column=1, sticky="e")
+
+        if exportText is not None:
+            self.createActionButton(
+                rightHeader,
+                "Export Report",
+                lambda: self.exportReportToFile(exportText, exportFileName),
+                variant="secondary",
+                padyVal=3,
+            ).grid(row=0, column=0, padx=(0, 8))
+
+        tk.Label(
+            rightHeader,
+            text=cardBadge,
+            font=("Georgia", 8, "bold"),
+            bg=palette["badgeBg"],
+            fg=palette["badgeFg"],
+            padx=8,
+            pady=3,
+        ).grid(row=0, column=1)
+
+        bodyContainer = tk.Frame(panelCard, bg=palette["cardBg"])
+        bodyContainer.grid(row=1, column=0, sticky="nsew")
+        bodyContainer.grid_columnconfigure(0, weight=1)
+        bodyContainer.grid_rowconfigure(0, weight=1)
+
+        footerBar = tk.Frame(panelCard, bg=palette["cardBg"])
+        footerBar.grid(row=2, column=0, sticky="ew", pady=(10, 0))
+        footerBar.grid_columnconfigure(0, weight=1)
+
+        footerFg = palette["errorText"] if self.isLockedOut() else palette["mutedText"]
+        tk.Label(
+            footerBar,
+            text=self.statusText,
+            font=("Georgia", 8, "italic"),
+            bg=palette["cardBg"],
+            fg=footerFg,
+        ).grid(row=0, column=0, sticky="w")
+
+        return bodyContainer
