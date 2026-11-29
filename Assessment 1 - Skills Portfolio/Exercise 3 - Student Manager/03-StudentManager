@@ -1669,3 +1669,56 @@ class StudentDashboardApp:
                     break
 
         selectedFieldVar.trace_add("write", syncFieldValue)
+
+        radioOpts = {
+            "bg": palette["cardBg"],
+            "fg": palette["primaryText"],
+            "selectcolor": palette["kpiBg"],
+            "activebackground": palette["cardBg"],
+            "activeforeground": palette["headingText"],
+            "font": ("Georgia", 10),
+        }
+
+        radioGrid = tk.Frame(editBox, bg=palette["cardBg"])
+        radioGrid.grid(row=0, column=0, sticky="w", pady=(0, 10))
+        for idx, (lblStr, keyCode, valStr) in enumerate(fieldChoices):
+            tk.Radiobutton(
+                radioGrid,
+                text=lblStr + " (" + valStr + ")",
+                variable=selectedFieldVar,
+                value=keyCode,
+                **radioOpts,
+            ).grid(row=idx // 2, column=idx % 2, sticky="w", padx=(0, 18), pady=3)
+
+        tk.Label(
+            editBox,
+            text="New Value",
+            font=("Georgia", 10, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["headingText"],
+        ).grid(row=1, column=0, sticky="w", pady=(4, 4))
+
+        valEntry = tk.Entry(
+            editBox,
+            textvariable=newValueVar,
+            font=("Georgia", 11),
+            width=32,
+            bg=palette["inputBg"],
+            fg=palette["primaryText"],
+            insertbackground=palette["primaryText"],
+            highlightbackground=palette["borderColor"],
+            highlightthickness=1,
+            relief=tk.FLAT,
+        )
+        valEntry.grid(row=2, column=0, ipady=5, pady=(0, 8))
+        valEntry.focus()
+
+        errorVar = tk.StringVar(value="")
+        tk.Label(
+            editBox,
+            textvariable=errorVar,
+            font=("Georgia", 9, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["errorText"],
+            wraplength=420,
+        ).grid(row=3, column=0, sticky="w", pady=(0, 8))
