@@ -1722,3 +1722,78 @@ class StudentDashboardApp:
             fg=palette["errorText"],
             wraplength=420,
         ).grid(row=3, column=0, sticky="w", pady=(0, 8))
+
+        def handleSaveUpdate():
+            try:
+                rawVal = newValueVar.get().strip()
+                activeKey = selectedFieldVar.get()
+
+                nextCode = targetStudent["code"]
+                nextName = targetStudent["name"]
+                nextCw1 = targetStudent["cw1"]
+                nextCw2 = targetStudent["cw2"]
+                nextCw3 = targetStudent["cw3"]
+                nextExam = targetStudent["exam"]
+
+                if activeKey == "name":
+                    nextName = rawVal
+                elif activeKey == "code":
+                    nextCode = int(rawVal)
+                    if any(s is not targetStudent and s["code"] == nextCode for s in self.studentList):
+                        raise ValueError("Student code " + str(nextCode) + " is already in use.")
+                elif activeKey == "cw1":
+                    nextCw1 = int(rawVal)
+                elif activeKey == "cw2":
+                    nextCw2 = int(rawVal)
+                elif activeKey == "cw3":
+                    nextCw3 = int(rawVal)
+                elif activeKey == "exam":
+                    nextExam = int(rawVal)
+
+                checkStudentMarks(nextCode, nextName, nextCw1, nextCw2, nextCw3, nextExam)
+
+                if activeKey in ("cw1", "cw2", "cw3", "exam") and int(rawVal) in (0, 100):
+                    confirmBoundary = messagebox.askyesno(
+                        "Boundary Score Confirmation",
+                        "You entered a boundary score of " + rawVal + ". Is this correct?",
+                    )
+                    if not confirmBoundary:
+                        return
+
+                self.recordUndoSnapshot()
+                targetStudent["code"] = nextCode
+                targetStudent["name"] = nextName
+                targetStudent["cw1"] = nextCw1
+                targetStudent["cw2"] = nextCw2
+                targetStudent["cw3"] = nextCw3
+                targetStudent["exam"] = nextExam
+
+                if self.persistChanges("Updated " + targetStudent["name"]):
+                    messagebox.showinfo("Updated", "Updated " + targetStudent["name"] + " and saved file.")
+                    self.viewAllRecords()
+            except ValueError as valErr:
+                errorVar.set(str(valErr))
+
+        valEntry.bind("<Return>", lambda _event: handleSaveUpdate())
+        self.createActionButton(editBox, "Save Changes", handleSaveUpdate, variant="primary", padyVal=8).grid(
+            row=4, column=0, sticky="ew"
+        )
+
+
+def main():
+    marksPath = resolveMarksFilePath()
+    rootWindow = tk.Tk()
+
+    try:
+        studentList, headerCount = loadStudentData(marksPath)
+    except (FileNotFoundError, ValueError) as loadError:
+        messagebox.showerror("Dataset Error", str(loadError))
+        rootWindow.destroy()
+        return
+
+    StudentDashboardApp(rootWindow, marksPath, studentList, headerCount)
+    rootWindow.mainloop()
+
+
+if __name__ == "__main__":
+    main()
