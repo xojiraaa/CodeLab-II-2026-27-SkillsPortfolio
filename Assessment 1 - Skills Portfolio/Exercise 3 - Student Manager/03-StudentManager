@@ -1489,3 +1489,39 @@ class StudentDashboardApp:
                     )
                     if not confirmDupName:
                         return
+                    allMarks = [course1, course2, course3, examMark]
+                if 0 in allMarks or 100 in allMarks:
+                    confirmBoundary = messagebox.askyesno(
+                        "Boundary Score Confirmation",
+                        "One or more entered marks are at a boundary value (0 or 100). Confirm these marks?",
+                    )
+                    if not confirmBoundary:
+                        return
+
+                self.recordUndoSnapshot()
+                self.studentList.append({
+                    "code": studentNumber,
+                    "name": studentName,
+                    "cw1": course1,
+                    "cw2": course2,
+                    "cw3": course3,
+                    "exam": examMark,
+                })
+                if self.persistChanges("Added " + studentName):
+                    messagebox.showinfo("Added", "Added " + studentName + " and updated studentMarks.txt.")
+                    self.viewAllRecords()
+            except ValueError as valErr:
+                errorVar.set(str(valErr))
+
+        self.createActionButton(formGrid, "Save Student Record", handleCreate, variant="primary", padyVal=8).grid(
+            row=7, column=0, columnspan=2, sticky="ew", pady=(8, 0)
+        )
+
+    def showDeleteView(self):
+        palette = self.getTheme()
+        self.renderDashboardChrome("delete", "Delete a Student Record",)
+        self.buildKpiStrip(self.contentArea)
+        bodyContainer = self.buildMainCard("Delete Student", "MENU 7")
+
+        delBox = tk.Frame(bodyContainer, bg=palette["cardBg"], padx=12, pady=24)
+        delBox.grid(row=0, column=0, sticky="n")
