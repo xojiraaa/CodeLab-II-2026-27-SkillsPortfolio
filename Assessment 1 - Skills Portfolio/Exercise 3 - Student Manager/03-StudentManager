@@ -1468,3 +1468,24 @@ class StudentDashboardApp:
             fg=palette["errorText"],
             wraplength=420,
         ).grid(row=6, column=0, columnspan=2, pady=(6, 4))
+
+        def handleCreate():
+            try:
+                studentNumber = int(codeVar.get().strip())
+                studentName = nameVar.get().strip()
+                course1 = int(cw1Var.get().strip())
+                course2 = int(cw2Var.get().strip())
+                course3 = int(cw3Var.get().strip())
+                examMark = int(examVar.get().strip())
+
+                checkStudentMarks(studentNumber, studentName, course1, course2, course3, examMark)
+                if any(s["code"] == studentNumber for s in self.studentList):
+                    raise ValueError("A student with the code " + str(studentNumber) + " currently exists.")
+
+                if any(s["name"].lower() == studentName.lower() for s in self.studentList):
+                    confirmDupName = messagebox.askyesno(
+                        "Duplicate Student Name",
+                        "A student named '" + studentName + "' already exists. Add another record for this student anyway?",
+                    )
+                    if not confirmDupName:
+                        return
