@@ -1525,3 +1525,147 @@ class StudentDashboardApp:
 
         delBox = tk.Frame(bodyContainer, bg=palette["cardBg"], padx=12, pady=24)
         delBox.grid(row=0, column=0, sticky="n")
+
+        tk.Label(
+            delBox,
+            text="Enter Student Name or Code to Delete",
+            font=("Georgia", 10, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["headingText"],
+        ).grid(row=0, column=0, sticky="w", pady=(0, 6))
+
+        queryVar = tk.StringVar()
+        queryEntry = tk.Entry(
+            delBox,
+            textvariable=queryVar,
+            font=("Georgia", 12),
+            width=34,
+            bg=palette["inputBg"],
+            fg=palette["primaryText"],
+            insertbackground=palette["primaryText"],
+            highlightbackground=palette["borderColor"],
+            highlightthickness=1,
+            relief=tk.FLAT,
+        )
+        queryEntry.grid(row=1, column=0, ipady=6, pady=(0, 8))
+        queryEntry.focus()
+
+        errorVar = tk.StringVar(value="")
+        tk.Label(
+            delBox,
+            textvariable=errorVar,
+            font=("Georgia", 9, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["errorText"],
+        ).grid(row=2, column=0, sticky="w", pady=(0, 8))
+
+        def handleDelete():
+            matchedStudent = self.findStudent(queryVar.get())
+            if matchedStudent is None:
+                errorVar.set("No matching student found.")
+                return
+
+            confirmed = messagebox.askyesno(
+                "Confirm Deletion",
+                "Delete " + matchedStudent["name"] + " (" + str(matchedStudent["code"]) + ")?",
+            )
+            if not confirmed:
+                return
+
+            self.recordUndoSnapshot()
+            self.studentList.remove(matchedStudent)
+            if self.persistChanges("Deleted " + matchedStudent["name"]):
+                messagebox.showinfo("Deleted", "Removed " + matchedStudent["name"] + " and updated file.")
+                self.viewAllRecords()
+
+        queryEntry.bind("<Return>", lambda _event: handleDelete())
+        self.createActionButton(delBox, "Delete Record", handleDelete, variant="danger", padyVal=8).grid(
+            row=3, column=0, sticky="ew"
+        )
+
+    def showUpdateSelectView(self):
+        palette = self.getTheme()
+        self.renderDashboardChrome("update", "Update a Student Record")
+        self.buildKpiStrip(self.contentArea)
+        bodyContainer = self.buildMainCard("Select Student to Update", "MENU 8 • STEP 1")
+
+        selectBox = tk.Frame(bodyContainer, bg=palette["cardBg"], padx=12, pady=24)
+        selectBox.grid(row=0, column=0, sticky="n")
+
+        tk.Label(
+            selectBox,
+            text="Student Name or Code",
+            font=("Georgia", 10, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["headingText"],
+        ).grid(row=0, column=0, sticky="w", pady=(0, 6))
+
+        queryVar = tk.StringVar()
+        queryEntry = tk.Entry(
+            selectBox,
+            textvariable=queryVar,
+            font=("Georgia", 12),
+            width=34,
+            bg=palette["inputBg"],
+            fg=palette["primaryText"],
+            insertbackground=palette["primaryText"],
+            highlightbackground=palette["borderColor"],
+            highlightthickness=1,
+            relief=tk.FLAT,
+        )
+        queryEntry.grid(row=1, column=0, ipady=6, pady=(0, 8))
+        queryEntry.focus()
+
+        errorVar = tk.StringVar(value="")
+        tk.Label(
+            selectBox,
+            textvariable=errorVar,
+            font=("Georgia", 9, "bold"),
+            bg=palette["cardBg"],
+            fg=palette["errorText"],
+        ).grid(row=2, column=0, sticky="w", pady=(0, 8))
+
+        def openFieldEditor():
+            matchedStudent = self.findStudent(queryVar.get())
+            if matchedStudent is None:
+                errorVar.set("No matching student found.")
+                return
+            self.showUpdateFieldView(matchedStudent)
+
+        queryEntry.bind("<Return>", lambda _event: openFieldEditor())
+        self.createActionButton(selectBox, "Continue to Fields", openFieldEditor, variant="primary", padyVal=8).grid(
+            row=3, column=0, sticky="ew"
+        )
+
+    def showUpdateFieldView(self, targetStudent):
+        palette = self.getTheme()
+        self.renderDashboardChrome(
+            "update",
+            "Update Student Record",
+            "Editing " + targetStudent["name"] + " (" + str(targetStudent["code"]) + ")",
+        )
+        self.buildKpiStrip(self.contentArea)
+        bodyContainer = self.buildMainCard("Choose Field & New Value", "MENU 8 • STEP 2")
+
+        editBox = tk.Frame(bodyContainer, bg=palette["cardBg"], padx=16, pady=12)
+        editBox.grid(row=0, column=0, sticky="n")
+
+        fieldChoices = [
+            ("Student Name", "name", str(targetStudent["name"])),
+            ("Student Code", "code", str(targetStudent["code"])),
+            ("Coursework 1", "cw1", str(targetStudent["cw1"])),
+            ("Coursework 2", "cw2", str(targetStudent["cw2"])),
+            ("Coursework 3", "cw3", str(targetStudent["cw3"])),
+            ("Exam Mark", "exam", str(targetStudent["exam"])),
+        ]
+
+        selectedFieldVar = tk.StringVar(value="exam")
+        newValueVar = tk.StringVar(value=str(targetStudent["exam"]))
+
+        def syncFieldValue(*_args):
+            for _lbl, keyCode, currentVal in fieldChoices:
+                if keyCode == selectedFieldVar.get():
+                    newValueVar.set(currentVal)
+                    break
+
+        selectedFieldVar.trace_add("write", syncFieldValue)
