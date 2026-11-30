@@ -214,7 +214,7 @@ class StudentDashboardApp:
     def refreshCurrentView(self):
         viewMap = {
             "overview": self.showOverviewDashboard,
-            "all": self.showAllRecordsView,
+            "all": self.viewAllRecords,
             "lookup": self.showLookupView,
             "highest": self.showHighestStudent,
             "lowest": self.showLowestStudent,
