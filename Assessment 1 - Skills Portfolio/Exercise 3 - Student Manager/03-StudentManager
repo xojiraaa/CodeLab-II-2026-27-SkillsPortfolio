@@ -1106,7 +1106,7 @@ class StudentDashboardApp:
 
     def viewAllRecords(self):
         palette = self.getTheme()
-        self.renderDashboardChrome("all", "All Student Records")
+        self.renderDashboardChrome("all", "All Student Records", "studentMarks.txt • Out of 160 Marks")
         self.buildKpiStrip(self.contentArea)
 
         initialFiltered = self.filterStudentRecords(self.filterQueryText, self.filterGradeChoice)
@@ -1242,7 +1242,7 @@ class StudentDashboardApp:
 
     def showLookupView(self):
         palette = self.getTheme()
-        self.renderDashboardChrome("lookup", "View Individual Student Record")
+        self.renderDashboardChrome("lookup", "View Individual Student Record", "Search students by name or student number")
         self.buildKpiStrip(self.contentArea)
         bodyContainer = self.buildMainCard("Student Lookup", "MENU 2")
 
@@ -1334,7 +1334,7 @@ class StudentDashboardApp:
 
     def showSortView(self):
         palette = self.getTheme()
-        self.renderDashboardChrome("sort", "Sort Student Records")
+        self.renderDashboardChrome("sort", "Sort Student Records", "Sort the records by ascending or descending")
         self.buildKpiStrip(self.contentArea)
         bodyContainer = self.buildMainCard("Sorting Options", "MENU 5")
 
@@ -1410,7 +1410,7 @@ class StudentDashboardApp:
 
     def showAddView(self):
         palette = self.getTheme()
-        self.renderDashboardChrome("add", "Add a Student Record")
+        self.renderDashboardChrome("add", "Add a Student Record", "Enter all required student details")
         self.buildKpiStrip(self.contentArea)
         bodyContainer = self.buildMainCard("New Student Form", "MENU 6")
 
@@ -1519,7 +1519,7 @@ class StudentDashboardApp:
 
     def showDeleteView(self):
         palette = self.getTheme()
-        self.renderDashboardChrome("delete", "Delete a Student Record",)
+        self.renderDashboardChrome("delete", "Delete a Student Record", "Find a student to remove")
         self.buildKpiStrip(self.contentArea)
         bodyContainer = self.buildMainCard("Delete Student", "MENU 7")
 
@@ -1585,7 +1585,7 @@ class StudentDashboardApp:
 
     def showUpdateSelectView(self):
         palette = self.getTheme()
-        self.renderDashboardChrome("update", "Update a Student Record")
+        self.renderDashboardChrome("update", "Update a Student Record", "Find a student to edit")
         self.buildKpiStrip(self.contentArea)
         bodyContainer = self.buildMainCard("Select Student to Update", "MENU 8 • STEP 1")
 
