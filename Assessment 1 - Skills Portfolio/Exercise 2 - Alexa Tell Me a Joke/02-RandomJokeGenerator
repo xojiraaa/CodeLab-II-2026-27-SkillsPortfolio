@@ -5,6 +5,7 @@ from tkinter import messagebox
 
 
 def loadJokes(filepath):
+    # Shows an error message if the joke file cannot be found
     if not filepath.exists():
         raise FileNotFoundError("Could not find joke dataset at: " + str(filepath))
 
@@ -12,6 +13,8 @@ def loadJokes(filepath):
     with filepath.open("r", encoding="utf-8") as jokeTextFile:
         for rawLine in jokeTextFile:
             cleanedLine = rawLine.strip()
+
+            # Skips lines that are empty or lines that dont have a question mark ('?')
             if not cleanedLine or "?" not in cleanedLine:
                 continue
             setupPart, punchlinePart = cleanedLine.split("?", 1)
@@ -20,12 +23,14 @@ def loadJokes(filepath):
             if setupText and punchlineText:
                 jokesList.append((setupText, punchlineText))
 
+    # Raises an error if no valid jokes are found
     if not jokesList:
         raise ValueError("randomJokes.txt contains no valid '?' separate jokes.")
     return jokesList
 
 
 class RandomJokeGenerator:
+    # Main window of the joke generator
     def __init__(self, rootWindow, jokesList):
         self.rootWindow = rootWindow
         self.rootWindow.title("Random Joke Generator")
@@ -33,6 +38,7 @@ class RandomJokeGenerator:
         self.rootWindow.resizable(False, False)
         self.rootWindow.configure(bg="#FFF5F8")
 
+        # Stores the jokes and tracks the most recent joke that was shown
         self.jokesList = jokesList
         self.currentJoke = None
         self.lastIndex = None
@@ -40,6 +46,7 @@ class RandomJokeGenerator:
         self.rootWindow.grid_columnconfigure(0, weight=1)
         self.buildLayout()
 
+    # Removes the old widgets in the container
     def clearContainer(self, targetContainer):
         for childWidget in targetContainer.winfo_children():
             childWidget.destroy()
@@ -47,10 +54,12 @@ class RandomJokeGenerator:
     def buildLayout(self):
         self.clearContainer(self.rootWindow)
 
+        # Main layout frame
         mainFrame = tk.Frame(self.rootWindow, bg="#FFF5F8", padx=22, pady=18)
         mainFrame.grid(row=0, column=0, sticky="nsew")
         mainFrame.grid_columnconfigure(0, weight=1)
 
+        # Header banner
         headerBox = tk.Frame(
             mainFrame, bg="#FAD2E1", highlightthickness=0, bd=0, relief=tk.FLAT, padx=12, pady=10
         )
@@ -64,6 +73,7 @@ class RandomJokeGenerator:
             bg="#FAD2E1",
             fg="#85593E",
         ).grid(row=0, column=0)
+
         tk.Label(
             headerBox,
             text="powered by Alexa",
@@ -72,6 +82,7 @@ class RandomJokeGenerator:
             fg="#85593E",
         ).grid(row=1, column=0, pady=(2, 0))
 
+        # Creates the card for the joke and punchline
         jokeCard = tk.Frame(
             mainFrame, bg="#FFEBF2", highlightthickness=0, bd=0, relief=tk.FLAT, height=175, padx=16, pady=18
         )
@@ -84,6 +95,7 @@ class RandomJokeGenerator:
         jokeTextFrame.grid(row=0, column=0)
         jokeTextFrame.grid_columnconfigure(0, weight=1)
 
+        # Label for joke setup
         self.setupLabel = tk.Label(
             jokeTextFrame,
             text="Ready to laugh?\nClick the button below to start!",
@@ -95,6 +107,7 @@ class RandomJokeGenerator:
         )
         self.setupLabel.grid(row=0, column=0)
 
+        # Label for joke punchline
         self.punchlineLabel = tk.Label(
             jokeTextFrame,
             text="",
@@ -111,6 +124,7 @@ class RandomJokeGenerator:
         buttonFrame.grid_columnconfigure(0, weight=1)
         buttonFrame.grid_columnconfigure(1, weight=1)
 
+        # Button to activate joke setup
         self.tellJokeButton = tk.Button(
             buttonFrame,
             text="Alexa tell me a Joke..",
@@ -129,6 +143,7 @@ class RandomJokeGenerator:
         )
         self.tellJokeButton.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 8))
 
+        # Button to show joke punchline
         self.punchlineButton = tk.Button(
             buttonFrame,
             text="Show Punchline",
@@ -148,6 +163,7 @@ class RandomJokeGenerator:
         )
         self.punchlineButton.grid(row=1, column=0, sticky="ew", padx=(0, 5), pady=(0, 8))
 
+        # Button that shows the next joke
         self.nextJokeButton = tk.Button(
             buttonFrame,
             text="Next Joke",
@@ -167,6 +183,7 @@ class RandomJokeGenerator:
         )
         self.nextJokeButton.grid(row=1, column=1, sticky="ew", padx=(5, 0), pady=(0, 8))
 
+        # Button to quit the application
         self.quitButton = tk.Button(
             buttonFrame,
             text="Quit",
@@ -186,16 +203,19 @@ class RandomJokeGenerator:
         self.quitButton.grid(row=2, column=0, columnspan=2, sticky="ew")
 
     def pickJoke(self):
+        # Returns the only joke if the list has just one item
         if len(self.jokesList) == 1:
             self.lastIndex = 0
             return self.jokesList[0]
 
+        # Picks a random joke thats different from the last joke that was shown
         jokeOption = [jokeIndex for jokeIndex in range(len(self.jokesList)) if jokeIndex != self.lastIndex]
         chosenIndex = random.choice(jokeOption)
         self.lastIndex = chosenIndex
         return self.jokesList[chosenIndex]
 
     def showRandomJoke(self):
+        # Shows a new joke setup, punchline, and enables the buttons
         self.currentJoke = self.pickJoke()
         setupText, _ = self.currentJoke
 
@@ -205,6 +225,7 @@ class RandomJokeGenerator:
         self.nextJokeButton.config(state=tk.NORMAL)
 
     def showPunchline(self):
+        # Shows the punchline and disables the button after activation
         if self.currentJoke is None:
             return
         _, punchlineText = self.currentJoke
@@ -213,6 +234,7 @@ class RandomJokeGenerator:
 
 
 def main():
+    # Finds where the joke file is stored in the folders
     baseDir = Path(__file__).resolve().parent
     jokesPath = baseDir.parent / "A1 - Resources" / "randomJokes.txt"
     if not jokesPath.exists():
@@ -220,6 +242,7 @@ def main():
 
     rootWindow = tk.Tk()
 
+    # Loads the jokes from jokesPath or shows an error message if missing or invalid
     try:
         jokesList = loadJokes(jokesPath)
     except (FileNotFoundError, ValueError) as datasetError:
