@@ -85,6 +85,8 @@ def resolveMarksFilePath():
 def checkStudentMarks(studentNumber, studentName, course1, course2, course3, examMark):
     if not studentName.strip():
         raise ValueError("Student name cannot be empty, input a name and try again.")
+    if "," in studentName:
+        raise ValueError("Student name cannot contain commas.")
     if not (1000 <= studentNumber <= 9999):
         raise ValueError("Student number must be a valid number between 1000 and 9999.")
     for labelText, markValue in [("Coursework 1", course1), ("Coursework 2", course2), ("Coursework 3", course3)]:
