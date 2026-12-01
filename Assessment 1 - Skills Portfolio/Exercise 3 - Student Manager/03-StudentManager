@@ -1491,7 +1491,7 @@ class StudentDashboardApp:
                     )
                     if not confirmDupName:
                         return
-                    allMarks = [course1, course2, course3, examMark]
+                allMarks = [course1, course2, course3, examMark]
                 if 0 in allMarks or 100 in allMarks:
                     confirmBoundary = messagebox.askyesno(
                         "Boundary Score Confirmation",
